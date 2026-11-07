@@ -60,7 +60,7 @@ module "cluster" {
   cluster_name      = "ah"
   default_location  = "fsn1"         # See all: https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/resources/server#location
   default_image     = "ubuntu-24.04" # See all: `curl -H \"Authorization: Bearer $HETZNER_API_TOKEN_READONLY\" https://api.hetzner.cloud/v1/images | jq -r '.images[].name' | sort`
-  k3s_version       = "v1.32.2+k3s1" # See all: https://update.k3s.io/v1-release/channels; Regular images: https://hub.docker.com/r/rancher/k3s/tags; Upgrade images: https://hub.docker.com/r/rancher/k3s-upgrade/tags
+  k3s_version       = "v1.35.10+k3s1" # See all: https://update.k3s.io/v1-release/channels; Regular images: https://hub.docker.com/r/rancher/k3s/tags; Upgrade images: https://hub.docker.com/r/rancher/k3s-upgrade/tags
 
   # General Settings
   # ----------------
@@ -76,7 +76,7 @@ module "cluster" {
 
   # Gateway Settings
   # ----------------------
-  gateway_firewall_k8s_open = true   # Open kubeapi port to the internet
+  gateway_firewall_k8s_open = false  # Open kubeapi port to the internet
   gateway_server_type       = "cx23" # See all: https://www.hetzner.com/cloud#:~:text=Overview-,Prices,-Locations
   gateway_labels = {
     "gateway" = "yes"
