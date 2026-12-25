@@ -438,6 +438,23 @@ mv /lib/udev/rules.d/81-hc-network-interfaces.rules /lib/udev/rules.d/81-hc-netw
 
 The previously shared Ansible Playbooks and scripts for troubleshooting also restart the `systemd-networkd` service on a regular basis, potentially also eliminating this issue by applying a different approach.
 
+#### Netplan Overriding `systemd-networkd` After Reboot
+
+After a `cloud-init` upgrade (e.g. `26.2+`), rebooting a node can regenerate `/etc/netplan/50-cloud-init.yaml`, which produces `/run/systemd/network/10-netplan-enp7s0.network`. On older nodes provisioned before `identiops/k3s/hcloud` `6.2.8`, the custom `systemd-networkd` files lack a `00-` prefix, so `10-netplan-enp7s0.network` takes precedence:
+
+  - On the **gateway**, `/etc/systemd/network/gateway-forwarding.network` is ignored → `net.ipv4.ip_forward` resets to `0` and all cluster nodes lose outbound internet/DNS.
+  - On **cluster nodes**, `/etc/systemd/network/default-route.network` is ignored → the default route via `10.0.0.1` is lost and the node becomes `NotReady`.
+
+Because `user_data` is creation-time only (and ignored by Terraform lifecycle), existing nodes must be renamed in place once (no reboot required):
+
+```bash
+# On the gateway
+./ssh-node gateway "sudo mv /etc/systemd/network/gateway-forwarding.network /etc/systemd/network/00-gateway-forwarding.network && sudo networkctl reload && sudo networkctl reconfigure enp7s0"
+
+# On all cluster nodes
+ansible -i .ansible/hosts all_nodes -m shell -a "mv /etc/systemd/network/default-route.network /etc/systemd/network/00-default-route.network && networkctl reload && networkctl reconfigure enp7s0"
+```
+
 #### Further Maintenance and Troubleshooting
 
 We find the [Identiops](https://github.com/identiops/terraform-hcloud-k3s/blob/main/README.md#add-nodes-or-node-pools) guide a great resource for further reading and maintenance of your cluster. It covers how to add nodes or node pools, how to manage the K8s API, and how to run maintenance tasks on the cluster such as OS upgrades, network policy changes, and other tasks.
